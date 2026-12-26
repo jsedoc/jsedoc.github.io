@@ -156,7 +156,7 @@ input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
   <div id="who"><p id="whot"></p><div id="chips"></div><form id="nf"><input id="nm" maxlength="14" autocomplete="off" placeholder="Your name" aria-label="Your name for the leaderboard"><button class="go">Save name</button></form></div></section>
 
 <script src="three.min.js"></script>
-<script src="scenes.js?v=21"></script>
+<script src="scenes.js?v=22"></script>
 <script>
 {
 const $=i=>document.getElementById(i), T=window.THREE;
@@ -490,6 +490,8 @@ const sfx={drum(acc){osc(acc?105:92,0,.17,acc?.5:.3,'triangle',46);hiss(0,.08,ac
  horn(n){const f=n%2?293:349;for(const[k,v]of[[1,.2],[2,.09],[3,.05]])osc(f*k,0,.7,v,'sawtooth',f*k*1.01);osc(f*1.5,.32,.55,.12,'sawtooth')},
  toll(v){for(const[k,g,d]of[[1,.4,3.2],[2,.2,2.4],[2.4,.16,1.9],[3,.1,1.4],[4.5,.05,.8]])osc(131*k,0,d,g*(.3+.7*v))},
  meow(k=1){osc(520*k,0,.24,.17,'triangle',900*k);osc(900*k,.22,.5,.2,'triangle',430*k);osc(1040*k,.02,.62,.05,'sawtooth',620*k)},
+ ding(){bell(1318.5,0,.3);bell(1760,.13,.24)},
+ salt(i){osc(2500+(i*173)%1400,0,.05,.05);osc(3900+(i*97)%900,.02,.04,.03)},
  squeak(i){const f=1150+i*95;osc(f,0,.09,.11,'triangle',f*1.55);osc(f*1.3,.1,.12,.1,'triangle',f*1.05)},
  purr(){for(let i=0;i<26;i++)osc(i<13?62:54,i*.045+(i>12?.12:0),.04,.16,'triangle',38)},
  raspberry(){for(let i=0;i<13;i++)osc(118-i*3,i*.055,.052,.3,'sawtooth',70);hiss(0,.7,.22,420,1.5)},
@@ -622,7 +624,7 @@ let back='title';
 function home(){const p=me(),t=sum(p),o=p.o;if(!$('start').disabled)$('start').textContent=t||o>1?(done(p)===LAST?'Play again':'Play level '+nextUp()):'Start running'}
 const LOCK='<svg width="26" height="30" viewBox="0 0 26 30" fill="none" stroke="#eab8b4" stroke-width="3.500"><rect x="2" y="13" width="22" height="15" rx="4"/><path d="M7 13V9a6 6 0 0 1 12 0v4"/></svg>';
 function drawMap(){const p=me();$('grid').replaceChildren(...SCENES.map((c,i)=>{const b=document.createElement('button'),open=i<p.o||p.p[i]>0,pic=document.createElement('i'),n=document.createElement('span'),t=document.createElement('small');b.disabled=!open;if(i+1===nextUp()&&!p.p[i])b.className='now';
-  if(open&&p.p[i]){pic.style.background=`url(thumbs/${c.id}.jpg) center/cover, ${c.sky.fog}`;n.textContent=c.name;t.textContent=fmt(p.p[i])+' points'}else if(open){pic.style.background=c.sky.fog;{const q=C(c.sky.fog);if((q.r+q.g+q.b)/3>.3)pic.style.color='#3a2620'}pic.textContent=i+1;n.textContent='Level '+(i+1);t.textContent='Play to see its ending'}else{pic.innerHTML=LOCK;n.textContent='Level '+(i+1);t.textContent='Locked'}
+  if(open&&p.p[i]){pic.style.background=`url(thumbs/${c.pic||c.id}.jpg) center/cover, ${c.sky.fog}`;n.textContent=c.name;t.textContent=fmt(p.p[i])+' points'}else if(open){pic.style.background=c.sky.fog;{const q=C(c.sky.fog);if((q.r+q.g+q.b)/3>.3)pic.style.color='#3a2620'}pic.textContent=i+1;n.textContent='Level '+(i+1);t.textContent='Play to see its ending'}else{pic.innerHTML=LOCK;n.textContent='Level '+(i+1);t.textContent='Locked'}
   b.append(pic,n,t);b.onclick=()=>{wake();begin(i+1);view.cut=1};return b}))}
 function openOver(id){back=['title','rest','end'].find(i=>!$(i).hidden)||'title';id==='map'?drawMap():drawBoard();show(id,...(back==='rest'?[]:[]));$(id).scrollTop=0}
 const closeOver=()=>{if(back==='rest')show('hud','rest');else show(back)};
