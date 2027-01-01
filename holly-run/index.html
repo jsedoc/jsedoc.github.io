@@ -156,7 +156,8 @@ input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
   <div id="who"><p id="whot"></p><div id="chips"></div><form id="nf"><input id="nm" maxlength="14" autocomplete="off" placeholder="Your name" aria-label="Your name for the leaderboard"><button class="go">Save name</button></form></div></section>
 
 <script src="three.min.js"></script>
-<script src="scenes.js?v=22"></script>
+<script src="santas.js?v=23" async></script>
+<script src="scenes.js?v=23"></script>
 <script>
 {
 const $=i=>document.getElementById(i), T=window.THREE;
@@ -496,6 +497,10 @@ const sfx={drum(acc){osc(acc?105:92,0,.17,acc?.5:.3,'triangle',46);hiss(0,.08,ac
  purr(){for(let i=0;i<26;i++)osc(i<13?62:54,i*.045+(i>12?.12:0),.04,.16,'triangle',38)},
  raspberry(){for(let i=0;i<13;i++)osc(118-i*3,i*.055,.052,.3,'sawtooth',70);hiss(0,.7,.22,420,1.5)},
  spray(x,y,z){burst(x,y,-(LEN+27)+z,38,['#d0182a','#f0b23a','#2f8f56','#fff3c4'],{v:9,u:6,w:.8,h:.8,s:.17,life:1.1,g:7})},
+ yell(k=1){osc(250*k,0,.15,.17,'sawtooth',350*k);osc(250*k,.2,.15,.17,'sawtooth',350*k);osc(330*k,.42,.5,.2,'sawtooth',170*k);hiss(.42,.3,.07,1500,2)},
+ click(){hiss(0,.03,.3,3200,4);osc(1900,0,.03,.16,'square',900);hiss(.13,.04,.34,2400,4);osc(1300,.13,.04,.18,'square',600)},
+ boom(){hiss(0,.9,.9,260);hiss(0,.16,.6,1800);osc(120,0,.7,.7,'triangle',32);for(const[t,f]of[[.45,392],[.45,494],[.62,523],[.62,659]])osc(f,t,t<.6?.13:.55,.07,'sawtooth',f*1.01)},
+ shake(v){shake=calm?0:v},
  squawk(){osc(620,0,.16,.16,'sawtooth',1250);osc(1180,.15,.38,.2,'sawtooth',430);hiss(.12,.3,.12,2400,3)},
  firework(x,y){burst(x,y,-(LEN+22),24,[['#ffd86b','#fff3c4'],['#e2353f','#ffd86b'],['#8fd0b0','#ffffff']][Math.random()*3|0],{v:13,u:7,w:.3,s:.2,life:1.3,g:5});hiss(0,.4,.12,700);bell(700+Math.random()*700,.05,.08)}};
 const SCENES=window.hollyScenes({T,V,M,C,mix,smooth,clamp,rng,Geo,blob,ball,cyl,paint,plain,leaf,G,TAU,U,BEND,sfx}),LAST=SCENES.length;
@@ -509,7 +514,7 @@ function setStage(l){
  for(let i=0;i<NL;i++)fairy.setColorAt(i,act.lights[i].c?C(act.lights[i].c):bulbC[i%4]);fairy.instanceColor.needsUpdate=true;setDay(SCENES[l-1].day,SCENES[l-1].sky);END.visible=true}
 function trim(a,glow,dt=0){const n=a*NO;for(let i=0;i<NO;i++){const s=clamp(n-i,0,1);dummy.position.copy(act.spots[i]);dummy.rotation.set(0,0,0);dummy.scale.setScalar(s?s*(1+.5*Math.sin(s*Math.PI)):.0001);dummy.updateMatrix();orn.setMatrixAt(i,dummy.matrix)}orn.instanceMatrix.needsUpdate=true;
  for(let i=0;i<NL;i++){const s=smooth(i/NL-.06,i/NL+.02,glow*1.08);dummy.position.copy(act.lights[i].p);dummy.scale.setScalar(.35+s*(1+.35*Math.sin(clock*3+i*1.7)));dummy.updateMatrix();fairy.setMatrixAt(i,dummy.matrix)}fairy.instanceMatrix.needsUpdate=true;
- act.tick({t:clock,f:fin,glow,a,dt})}
+ act.tick({t:clock,f:fin,glow,a,dt,calm,w:Math.tan(cam.fov*Math.PI/360)*asp*(cam.position.z+LEN+16)*1.1})}
 
 /* ---------- moving pools: berries, flakes, sparks, snow ---------- */
 const pool=(g,m,n,sh)=>{const o=new T.InstancedMesh(g,m,n);o.frustumCulled=false;o.castShadow=!!sh;o.count=0;scene.add(o);return o};
@@ -674,7 +679,7 @@ function tick(dt){
  /* finale: berries fly up in time with the carol */
  if(state==='finale'){const stopT=2.4;if(fin<=stopT)trim(0,0,dt);if(fin>stopT){codaT-=dt;const half=17,share=clamp(berries/total,0,1);
    if(codaT<=0&&codaI<carol.length){const[f,b]=carol[codaI];bell(f,0,.34);bell(f/2,0,.12);codaT=b*(SCENES[level-1].tune==='silent'?.3:.235);codaI++;if(!calm&&codaI<half)burst(sx+(Math.random()-.5),1.2,-dist-1,4,['#c5131f','#e2b45e'],{v:4,u:14,f:9,g:6,s:.13,life:1})}
-   const a=clamp((fin-stopT)/4,0,1);trim(a*share,smooth(stopT+4,stopT+6.4,fin),dt);if(fin>stopT+6.6&&!panel.up){panel.up=1;panel()}}}
+   const a=clamp((fin-stopT)/4,0,1);trim(a*share,smooth(stopT+4,stopT+6.4,fin),dt);if(fin>(act.card||stopT+6.6)&&!panel.up){panel.up=1;panel()}}}
  pose(dt,lat);particles(dt);view(dt,lat);
 }
 function particles(dt){
@@ -686,16 +691,17 @@ function particles(dt){
 }
 const spr={x:0,y:0};
 function pose(dt,lat){
- const going=state==='run'||(state==='finale'&&speed>1.5)||(state==='paused');
+ const K=state==='finale'&&act.cast||null,going=state==='run'||(state==='finale'&&speed>1.5)||(state==='paused')||!!K&&K.run>.5;
  turn+=((going?1:0)-turn)*ease(state==='finale'?3.5:6,dt);run+=((going?1:0)-run)*ease(6,dt);
  if(state==='over'){turn+=(0-turn)*ease(5,dt)}
- const r=run,s=sq,air_=air?1:0;phase+=dt*(speed*.92+1)*(air?.25:1);
+ const r=run,s=sq,air_=air?1:0;phase+=dt*((K?K.v*K.run:speed)*.92+1)*(air?.25:1);
  const c=Math.sin(phase),c2=Math.sin(phase+2.1);
  if(going&&!air&&state==='run'){const k=Math.floor(phase/TAU);if(k!==beat){beat=k;hiss(0,.07,.05,7200,2);hiss(.02,.05,.03,9800,2);if(speed>6)burst(sx,.03,-dist+.2,4,'#ffffff',{v:2.4,u:1.9,s:.055,life:.34,f:speed*.5})}}
  spr.x+=(clamp(lat,-12,12)-spr.x)*ease(7,dt);spr.y+=(clamp(vy,-12,14)-spr.y)*ease(8,dt);lean+=(lat*.045-lean)*ease(10,dt);
  const idle=Math.sin(clock*1.9);
  s.root.position.set(sx,sy+(going&&!air?Math.max(0,c)*.13*r:0),-dist);
  s.root.rotation.set(0,lerp(-.12+Math.sin(clock*.6)*.06,Math.PI-lat*.028,turn),0);
+ if(K){s.root.position.set(K.x,K.y+(going&&!K.y?Math.max(0,c)*.16:0),END.position.z+K.z);s.root.rotation.y=K.yaw}
  s.root.visible=!(safe>0&&state==='run'&&Math.floor(safe*14)%2);
  const q=squash*.18;s.root.scale.set(1+q,1-q,1+q);
  const L=lerp(.02,1.0+.17*c*(1-air_)-.18*air_-.25*glide,r);
@@ -703,7 +709,7 @@ function pose(dt,lat){
  s.torso.rotation.set(L,0,0);s.torso.scale.setScalar(1+idle*.008*(1-r));
  s.head.rotation.set(lerp(idle*.02,-L*.86+.1*c2-.12,r),lerp(Math.sin(clock*.7)*.12,-lat*.03,r),lerp(.05+Math.sin(clock*.9)*.04,trip*.4*Math.sin(clock*30),r));
  s.head.position.y=1.12+.03*r;s.head.position.z=lerp(.06,.02,r);
- const cheer=state==='finale'&&!going?Math.abs(Math.sin(clock*5)):0;
+ const cheer=state==='finale'&&!going&&!(K&&!K.cheer)?Math.abs(Math.sin(clock*5)):0;
  s.arms.forEach((a,i)=>{const e=i?1:-1;const up=i?{x:-.95,y:-.2,z:-.18}:{x:-1.35+idle*.05,y:0,z:-.62};
   a.rotation.set(lerp(up.x-cheer*.9,-L+(air?-1.2+.3*glide:c2*1.05+.1),r),lerp(up.y,0,r),lerp(up.z,e*(.1+glide*1.25),r))});
  s.legs.forEach((a,i)=>{const e=i?1:-1;a.rotation.set(lerp(0,air?.95:c*.85+.25,r),e*lerp(.16,.04,r),e*glide*.4)});
@@ -726,14 +732,14 @@ function view(dt){
  const tall=asp<.85, low=H<=520, wide=asp>=1.25&&(W>=860||low);
  let p,l,f;
  if(state==='title'){f=tall?46:40;const D=tall?clamp(3.55/asp,6.6,9):wide?6.1:6.9,ox=low?.25:wide?-1.25:0;p=V(ox+Math.sin(clock*.25)*.12,1.5,D);l=V(ox,tall?.72:wide?1.12:.82,0)}
- else if(state==='finale'&&fin>1.2){const e=smooth(1.2,4,fin);f=wide?52:62;const D=wide?14.5:18.5;p=V(Math.sin(fin*.12)*1.6,2.6,-dist+D);l=V(0,wide?lerp(3,6.3,e):lerp(3,5.4,e),-dist-8)}
+ else if(state==='finale'&&fin>1.2){const e=smooth(1.2,4,fin);f=wide?52:62;const D=wide?14.5:18.5;p=V(Math.sin(fin*.12)*1.6,2.6,-dist+D);l=V(0,wide?lerp(3,6.3,e):lerp(3,5.4,e),-dist-8);const o=act.shot;if(o){const z=END.position.z,x=o.x*clamp(1.25-asp*.5,.3,1);p.lerp(V(x,6.6,z+(wide?17:15.2)),o.k);l.lerp(V(x,wide?6.6:6.2,z),o.k)}}
  else if(state==='over'){f=48;p=V(sx+.6,1.8,-dist+(tall?7.4:5.6));l=V(sx,tall?.55:.7,-dist)}
  else{f=tall?66:56;p=V(sx*.78,(tall?4.7:3.7)+sy*.62,-dist+(tall?8.6:7));l=V(sx*.86,1.25+sy*.66,-dist-5.5);f+=calm?0:clamp(speed-11,0,9)*.7+(gold>0?3:0)}
  const snap=view.cut||0;const k=snap?1:ease(state==='run'?(turn<.9?5:11):3.2,dt);view.cut=0;
  /* follow forward motion exactly, ease only the offset */
  cp.z+=-dist-view.d;cl.z+=-dist-view.d;view.d=-dist;
  cp.lerp(p,k);cl.lerp(l,k);cam.fov+=(f-cam.fov)*(snap?1:ease(4,dt));
- {const up=state==='finale'?smooth(7.6,9.2,fin):0;view.up=(view.up||0)+(up-(view.up||0))*(snap?1:ease(5,dt));if(view.up>.002)cam.setViewOffset(W,H,wide?-view.up*W*.13:0,wide?0:view.up*H*.19,W,H);else if(cam.view)cam.clearViewOffset()}
+ {const up=state==='finale'?smooth((act.card||9)-1.4,(act.card||9)+.2,fin):0;view.up=(view.up||0)+(up-(view.up||0))*(snap?1:ease(5,dt));if(view.up>.002)cam.setViewOffset(W,H,wide?-view.up*W*.13:0,wide?0:view.up*H*.19,W,H);else if(cam.view)cam.clearViewOffset()}
  cam.position.copy(cp);if(shake>.01){cam.position.x+=(Math.random()-.5)*shake*.5;cam.position.y+=(Math.random()-.5)*shake*.4}
  cam.lookAt(cl);cam.updateProjectionMatrix();
  const pr=clamp(dist/LEN,0,1);setSky(pr);if(state==='finale'){const w=smooth(6.4,9,fin);const k=SCENES[level-1].lift??1;hemi.color.lerp(C('#ffdcae'),.5*w*k);hemi.intensity+=.75*w*k}
